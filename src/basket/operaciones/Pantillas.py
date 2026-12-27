@@ -8,6 +8,19 @@ from typing import Optional
 logger = miLibrerias.ConfigurarLogging(__name__)
 
 
+def _obtenerPlantilla(archivo, atributo, **opciones):
+    try:
+        ruta = miLibrerias.ObtenerValor(archivo, atributo, **opciones)
+    except (OSError, KeyError) as err:
+        logger.error(f"No se pudo leer {archivo}[{atributo}]: {err}")
+        raise SystemExit(1) from None
+
+    if not isinstance(ruta, (str, os.PathLike)) or not str(ruta).strip():
+        logger.error(f"Configura una ruta de plantilla en {archivo}[{atributo}]")
+        raise SystemExit(1)
+    return ruta
+
+
 def CrearFolderVideo(nombreFolder: str, folder: Optional[str] = None) -> None:
     """Copia Folder Base de proyectos a directorio actual.
 
@@ -20,12 +33,10 @@ def CrearFolderVideo(nombreFolder: str, folder: Optional[str] = None) -> None:
     archivo: str = "data/plantilla"
     atributo: str = "proyecto_ejemplo"
     nombreFolder: str = NombreSinEspacios(nombreFolder)
-    folderBase: str = miLibrerias.ObtenerValor(archivo, atributo, depuracion=True)
-
-    if folderBase is None:
-        logger.warning(f"Error revisa: {archivo}[{atributo}]")
-        exit()
-        return
+    folderBase = _obtenerPlantilla(archivo, atributo, depuracion=True)
+    if not os.path.isdir(folderBase):
+        logger.error(f"No se encontró el directorio de plantilla en {archivo}[{atributo}]: {folderBase}")
+        raise SystemExit(1)
 
     if folder is None:
         folder = os.getcwd()
@@ -33,10 +44,11 @@ def CrearFolderVideo(nombreFolder: str, folder: Optional[str] = None) -> None:
 
     try:
         shutil.copytree(folderBase, nuevoFolder)
-        logger.info("Folder Creado")
     except OSError as err:
-        logger.exception("Error: % s" % err)
+        logger.error(f"No se pudo copiar la plantilla de {folderBase} a {nuevoFolder}: {err}")
+        raise SystemExit(1) from None
 
+    logger.info("Folder Creado")
     crearPaginaNotion(nuevoFolder)
     actualizarEstadoNotion(nuevoFolder)
 
@@ -60,17 +72,18 @@ def CrearArticulo(NombreArticulo):
     archivo = "data/plantilla.json"
     atributo = "articulo_base"
     NombreArticulo = NombreSinEspacios(NombreArticulo)
-    ArticuloBase = miLibrerias.ObtenerValor(archivo, atributo)
-    if ArticuloBase is None:
-        logger.warning(f"Error revisa: {archivo}[{atributo}]")
-        exit()
+    ArticuloBase = _obtenerPlantilla(archivo, atributo)
+    if not os.path.isfile(ArticuloBase):
+        logger.error(f"No se encontró el archivo de plantilla en {archivo}[{atributo}]: {ArticuloBase}")
+        raise SystemExit(1)
 
     NuevoArticulo = os.path.join(os.getcwd(), NombreArticulo + ".md")
     try:
         shutil.copy2(ArticuloBase, NuevoArticulo)
-        logger.info("Articulo Creado")
     except OSError as err:
-        logger.exception("Error: % s" % err)
+        logger.error(f"No se pudo copiar la plantilla de {ArticuloBase} a {NuevoArticulo}: {err}")
+        raise SystemExit(1) from None
+    logger.info("Articulo Creado")
 
 
 def NombreSinEspacios(Nombre: str) -> str:
