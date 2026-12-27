@@ -110,10 +110,8 @@ def main():
             logger.info(f"Empezando a crear subtítulos de {VideoFlac}")
             crearSubtituloWhisper(VideoFlac)
     elif args.proyectovideo:
-        if args.folder:
-            CrearFolderVideo(args.proyectovideo, args.folder)
         logger.info(f"Nombre del folder {args.proyectovideo}")
-        CrearFolderVideo(args.proyectovideo)
+        CrearFolderVideo(args.proyectovideo, args.folder)
         actualizarIconoFolder(args.file, args.depuracion)
     elif args.proyectoarticulo:
         logger.info(f"Nombre del Archivo {args.proyectoarticulo}")
